@@ -2,6 +2,8 @@ package il.ac.tau.cs.software1.bigram;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /*
  * A small tester you can run locally (it is NOT graded, and it is NOT what GitHub Actions runs).
@@ -45,6 +47,41 @@ public class BigramModelTester {
 
         sG.initModel(ALL_YOU_NEED_FILENAME);
         sG.saveModel(ALL_YOU_NEED_MODEL_DIR);
+        String expectedVoc = String.join(System.lineSeparator(),
+        "5 words",
+        "0,love",
+        "1,all",
+        "2,you",
+        "3,need",
+        "4,is") + System.lineSeparator();
+
+String expectedCounts = String.join(System.lineSeparator(),
+        "0,0:3",
+        "0,1:1",
+        "0,4:1",
+        "1,2:3",
+        "2,3:3",
+        "3,4:2",
+        "4,0:2",
+        "4,1:1") + System.lineSeparator();
+
+String actualVoc = Files.readString(
+        Path.of(ALL_YOU_NEED_MODEL_DIR + ".voc"));
+
+String actualCounts = Files.readString(
+        Path.of(ALL_YOU_NEED_MODEL_DIR + ".counts"));
+
+if (!expectedVoc.equals(actualVoc)) {
+    System.out.println("Error 3.1 - Vocabulary file");
+} else {
+    System.out.println("Test 3.1 passed");
+}
+
+if (!expectedCounts.equals(actualCounts)) {
+    System.out.println("Error 3.2 - Counts file");
+} else {
+    System.out.println("Test 3.2 passed");
+}
         sG.loadModel(ALL_YOU_NEED_MODEL_DIR);
 
         if (!Arrays.equals(sG.mVocabulary, new String[]{"love", "all", "you", "need", "is"})) {
@@ -57,6 +94,67 @@ public class BigramModelTester {
             System.out.println("Error 4.3");
         }
 
+        // Question 4 - additional tests
+BigramModel loadedModel = new BigramModel();
+loadedModel.loadModel(ALL_YOU_NEED_MODEL_DIR);
+
+// Check the entire vocabulary
+if (!Arrays.equals(loadedModel.mVocabulary, voc)) {
+    System.out.println("Error 4.4 - Vocabulary mismatch");
+} else {
+    System.out.println("Test 4.4 passed");
+}
+
+// Check the entire counts array
+if (!Arrays.deepEquals(loadedModel.mBigramCounts, counts)) {
+    System.out.println("Error 4.5 - Counts mismatch");
+} else {
+    System.out.println("Test 4.5 passed");
+}
+
+// Save references to the existing arrays
+String[] oldVocabulary = loadedModel.mVocabulary;
+int[][] oldCounts = loadedModel.mBigramCounts;
+
+// Load the model again
+loadedModel.loadModel(ALL_YOU_NEED_MODEL_DIR);
+
+// Verify that new arrays were created
+if (oldVocabulary == loadedModel.mVocabulary ||
+        oldCounts == loadedModel.mBigramCounts) {
+    System.out.println("Error 4.6 - Arrays were not replaced");
+} else {
+    System.out.println("Test 4.6 passed");
+}
+
+Path tempDir = Files.createTempDirectory("bigram_test");
+String tempPath = tempDir.resolve("model").toString();
+
+Files.writeString(Path.of(tempPath + ".voc"),
+        "3 words\n" +
+        "0,hello,\n" +
+        "1,hello,world\n" +
+        "2,world\n");
+
+Files.writeString(Path.of(tempPath + ".counts"),
+        "0,1:2\n" +
+        "1,2:1\n");
+
+BigramModel commaModel = new BigramModel();
+commaModel.loadModel(tempPath);
+
+if (!Arrays.equals(commaModel.mVocabulary,
+        new String[]{"hello,", "hello,world", "world"})) {
+    System.out.println("Error 4.7 - Words containing commas");
+} else {
+    System.out.println("Test 4.7 passed");
+}
+
+// Delete temporary files
+Files.delete(Path.of(tempPath + ".voc"));
+Files.delete(Path.of(tempPath + ".counts"));
+Files.delete(tempDir);
+
         if (!sG.isLegalSentence("love is all")) {
             System.out.println("Error 5.1");
         }
@@ -67,6 +165,21 @@ public class BigramModelTester {
             System.out.println("Error 5.3");
         }
 
+        if (!sG.isLegalSentence("")) {
+    System.out.println("Error 5.4");
+}
+if (!sG.isLegalSentence("love")) {
+    System.out.println("Error 5.5");
+}
+if (sG.isLegalSentence("beatles")) {
+    System.out.println("Error 5.6");
+}
+if (!sG.isLegalSentence("love all you")) {
+    System.out.println("Error 5.7");
+}
+if (sG.isLegalSentence("love love beatles")) {
+    System.out.println("Error 5.8");
+}
         // The methods below are already implemented, but they rely on your model
         if (sG.getWordIndex("love") != 0) {
             System.out.println("Error 6.1");
